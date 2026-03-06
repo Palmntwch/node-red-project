@@ -1,0 +1,199 @@
+[
+    {
+        "id": "5dd31e667adc2e1b",
+        "type": "tab",
+        "label": "Google Form Receiver",
+        "disabled": false,
+        "info": ""
+    },
+    {
+        "id": "http_in",
+        "type": "http in",
+        "z": "5dd31e667adc2e1b",
+        "name": "Google Form Receiver",
+        "url": "/google-form",
+        "method": "post",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 220,
+        "y": 180,
+        "wires": [
+            [
+                "function_parse"
+            ]
+        ]
+    },
+    {
+        "id": "function_parse",
+        "type": "function",
+        "z": "5dd31e667adc2e1b",
+        "name": "Parse Google Form JSON",
+        "func": "let data = msg.payload;\n\n// 🔄 แปลงค่า Google Form Array → ค่าเดียว\nlet formData = {};\nfor (let key in data) {\n    if (Array.isArray(data[key])) {\n        formData[key] = data[key][0];\n    } else {\n        formData[key] = data[key];\n    }\n}\n\n// ✅ จัดการ key ที่มีปัญหา + แปลงเป็นตัวเลข\nif (formData[\"Plan Q'TY (Pcs.)\"]) {\n    let rawValue = formData[\"Plan Q'TY (Pcs.)\"];\n    let numericValue = parseFloat(rawValue.toString().replace(/,/g, \"\"));\n    formData.Plan_QTY = isNaN(numericValue) ? 0 : numericValue;\n    delete formData[\"Plan Q'TY (Pcs.)\"];\n}\n\n// ❌ ถ้า object ว่าง → return null (ไม่ส่งออกไปไหนเลย)\nif (Object.keys(formData).length === 0) {\n    return null;\n}\n\nmsg.payload = formData;\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 550,
+        "y": 180,
+        "wires": [
+            [
+                "6ffc84a9bf19e1d7",
+                "0b3e520dd485e9e9",
+                "http_response"
+            ]
+        ]
+    },
+    {
+        "id": "6ffc84a9bf19e1d7",
+        "type": "debug",
+        "z": "5dd31e667adc2e1b",
+        "name": "Debug Form Data",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 850,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "0b3e520dd485e9e9",
+        "type": "ui_template",
+        "z": "5dd31e667adc2e1b",
+        "group": "dashboard_group",
+        "name": "Show Form Data",
+        "order": 1,
+        "width": "0",
+        "height": "0",
+        "format": "<div\n  style=\"font-family: 'Segoe UI', Tahoma, sans-serif;\n         padding: 16px;\n         border-radius: 12px;\n         background: #ffffff;\n         box-shadow: 0 4px 10px rgba(0,0,0,0.15);\n         width: 100%;\n         max-width: none;\n         box-sizing: border-box;\n         margin: auto;\">\n  \n  <!-- Header -->\n  <h3 style=\"color:#ff6600;\n             margin-top:0;\n             margin-bottom:15px;\n             border-bottom:2px solid #eee;\n             padding-bottom:8px;\">\n    📋 IOT Control Lot No.\n  </h3>\n\n  <!-- Content -->\n  <p style=\"margin:8px 0; font-size:15px;\">\n    <b style=\"color:#444;\">LOT NO:</b>\n    <span style=\"color:#000;\">{{msg.payload[\"LOT NO.\"]}}</span>\n  </p>\n\n  <p style=\"margin:8px 0; font-size:15px;\">\n    <b style=\"color:#444;\">Part Name:</b>\n    <span style=\"color:#000;\">{{msg.payload[\"Part Name\"]}}</span>\n  </p>\n\n  <p style=\"margin:8px 0; font-size:15px;\">\n    <b style=\"color:#444;\">Plan QTY (Pcs.):</b>\n    <span style=\"color:#007acc; font-weight:bold;\">{{msg.payload.Plan_QTY}}</span>\n  </p>\n\n  <p style=\"margin:8px 0; font-size:15px;\">\n    <b style=\"color:#444;\">OP:</b>\n    <span style=\"color:#28a745; font-weight:bold;\">{{msg.payload.OP}}</span>\n  </p>\n\n</div>\n",
+        "storeOutMessages": true,
+        "fwdInMessages": true,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 1030,
+        "y": 180,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "http_response",
+        "type": "http response",
+        "z": "5dd31e667adc2e1b",
+        "name": "Send Response",
+        "statusCode": "200",
+        "headers": {},
+        "x": 860,
+        "y": 280,
+        "wires": []
+    },
+    {
+        "id": "a1b2c3d4.0001",
+        "type": "inject",
+        "z": "5dd31e667adc2e1b",
+        "name": "Add Piece",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "piece",
+        "payloadType": "str",
+        "x": 280,
+        "y": 460,
+        "wires": [
+            [
+                "a1b2c3d4.0002"
+            ]
+        ]
+    },
+    {
+        "id": "a1b2c3d4.0002",
+        "type": "function",
+        "z": "5dd31e667adc2e1b",
+        "name": "Count Pieces",
+        "func": "// เก็บค่า Count ไว้ใน context\nlet count = context.get(\"count\") || 0;\n\n// สมมุติว่ามีชิ้นงานใหม่เข้ามา 1 ชิ้น\ncount += 1;\n\n// เก็บค่าใหม่กลับเข้า context\ncontext.set(\"count\", count);\n\n// ส่งค่าไปแสดงใน Dashboard\nmsg.payload = { count: count };\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 550,
+        "y": 460,
+        "wires": [
+            [
+                "a1b2c3d4.0003",
+                "4e5696a8d69d588f"
+            ]
+        ]
+    },
+    {
+        "id": "a1b2c3d4.0003",
+        "type": "debug",
+        "z": "5dd31e667adc2e1b",
+        "name": "Debug Count",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 850,
+        "y": 400,
+        "wires": []
+    },
+    {
+        "id": "4e5696a8d69d588f",
+        "type": "ui_template",
+        "z": "5dd31e667adc2e1b",
+        "group": "dashboard_group",
+        "name": "Show Form Data",
+        "order": 1,
+        "width": "10",
+        "height": "6",
+        "format": "<div style=\"font-family: 'Segoe UI', Tahoma, sans-serif; \n            display: block;\n            width: 100%;\n            margin: 0 auto;\n            padding: 20px 24px; \n            border-radius: 16px; \n            background: linear-gradient(135deg, #ff9500, #ffd54f); \n            color: #fff; \n            text-align: center; \n            box-shadow: 0 4px 12px rgba(0,0,0,0.15);\n            box-sizing: border-box;\">\n\n  <h2 style=\"margin: 0; font-size: 22px; font-weight: 600;\">\n    IOT Counter\n  </h2>\n\n  <p style=\"margin: 6px 0 14px; font-size: 14px; opacity: 0.95;\">\n    จำนวนนับชิ้นงาน (Pcs.)\n  </p>\n\n  <div style=\"font-size: 48px; font-weight: bold; letter-spacing: 2px;\">\n    {{msg.payload.count}}\n  </div>\n\n</div>\n",
+        "storeOutMessages": true,
+        "fwdInMessages": true,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 870,
+        "y": 540,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "dashboard_group",
+        "type": "ui_group",
+        "name": "PD Line No.1",
+        "tab": "dashboard_tab",
+        "order": 1,
+        "disp": true,
+        "width": "17",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "dashboard_tab",
+        "type": "ui_tab",
+        "name": "Dashboard",
+        "icon": "dashboard",
+        "order": 1
+    }
+]
